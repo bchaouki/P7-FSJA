@@ -1,5 +1,23 @@
+# Contexte de build minimal : ni historique, ni secrets, ni artefacts locaux
+.git
+.github
+.gitattributes
+.trivyignore
+.env
+.env.*
+**/*.md
+docker-compose*.yml
+docs
+misc/screenshots
+
 /back/.gradle
 /back/build
+/back/bin
+/back/.idea
+/back/.vscode
+
 /front/dist
 /front/node_modules
 /front/.angular
+/front/coverage
+/front/.vscode

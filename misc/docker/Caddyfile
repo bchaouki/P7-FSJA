@@ -1,6 +1,27 @@
-* {
-	root * /app/front
-	encode gzip
-	try_files {path} /index.html
-	file_server
+# Adresse du site : "localhost" en local (certificat émis par l'autorité interne
+# de Caddy), un nom de domaine en production (certificat Let's Encrypt).
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	# API : /api/persons -> http://back:8080/persons
+	handle_path /api/* {
+		reverse_proxy {$API_UPSTREAM:back:8080} {
+			# Spring génère ses liens HAL avec le préfixe /api
+			header_up X-Forwarded-Prefix /api
+		}
+	}
+
+	# Application Angular (routage côté client)
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
 }

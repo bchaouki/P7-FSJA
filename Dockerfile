@@ -1,57 +1,118 @@
-FROM node as front-build
+# syntax=docker/dockerfile:1
+#
+# Dockerfile multi-stage de MicroCRM.
+# - Étapes de construction : outils (Node, JDK, Gradle), jamais publiées.
+# - Images finales : uniquement le nécessaire à l'exécution, utilisateur non root.
+# Choix justifiés dans docs/conteneurisation.md.
 
-COPY ./front /src
+# Versions des images de base, figées (à mettre à jour volontairement)
+ARG NODE_IMAGE=node:20.20.2-alpine3.23
+ARG JDK_IMAGE=eclipse-temurin:17.0.21.1_2-jdk-alpine-3.23
+ARG JRE_IMAGE=eclipse-temurin:17.0.21.1_2-jre-alpine-3.23
+ARG CADDY_IMAGE=caddy:2.11.9-alpine
+
+# -----------------------------------------------------------------------------
+# front-build : installe les dépendances et compile Angular
+# -----------------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS front-build
 
 WORKDIR /src
 
-RUN npm ci \
-    && npx @angular/cli build --optimization
+# Dépendances d'abord : la couche reste en cache tant que le lockfile ne change pas
+COPY front/package.json front/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-FROM gradle:jdk17 as back-build
+COPY front/ ./
+RUN npx ng build --configuration production
 
-COPY ./back /src
+# -----------------------------------------------------------------------------
+# back-build : exécute ./gradlew build, tests compris
+# -----------------------------------------------------------------------------
+FROM ${JDK_IMAGE} AS back-build
 
 WORKDIR /src
 
-RUN ./gradlew build
+# Wrapper et scripts de build d'abord : les dépendances restent en cache
+COPY back/gradlew back/settings.gradle back/build.gradle ./
+COPY back/gradle/ gradle/
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew \
+    && ./gradlew dependencies --no-daemon > /dev/null
 
-FROM alpine:3.19 as front
+COPY back/src/ src/
+RUN ./gradlew build --no-daemon \
+    && cp build/libs/microcrm-0.0.1-SNAPSHOT.jar /src/app.jar
 
-COPY --from=front-build /src/dist/microcrm/browser /app/front
-COPY misc/docker/Caddyfile /app/Caddyfile
+# -----------------------------------------------------------------------------
+# front : sert l'application avec Caddy (ports 80 et 443) et relaie /api vers back
+# -----------------------------------------------------------------------------
+FROM ${CADDY_IMAGE} AS front
 
-RUN apk add caddy
+# Correctifs de sécurité Alpine publiés depuis l'image de base, puis
+# utilisateur dédié, propriétaire des seuls dossiers où Caddy écrit
+RUN apk upgrade --no-cache \
+    && addgroup -S -g 10001 microcrm \
+    && adduser -S -D -H -u 10001 -G microcrm microcrm \
+    && chown -R microcrm:microcrm /data /config
+
+COPY misc/docker/Caddyfile /etc/caddy/Caddyfile
+COPY --from=front-build /src/dist/microcrm/browser /srv
+
+USER microcrm
+
+EXPOSE 80 443 443/udp
+
+# CMD hérité de l'image officielle : caddy run --config /etc/caddy/Caddyfile
+
+# -----------------------------------------------------------------------------
+# back : exécute l'API Spring Boot (port 8080)
+# -----------------------------------------------------------------------------
+FROM ${JRE_IMAGE} AS back
+
+# Correctifs de sécurité Alpine publiés depuis l'image de base, puis utilisateur dédié
+RUN apk upgrade --no-cache \
+    && addgroup -S -g 10001 microcrm \
+    && adduser -S -D -H -u 10001 -G microcrm microcrm
 
 WORKDIR /app
+COPY --from=back-build /src/app.jar /app/app.jar
 
-EXPOSE 80
-EXPOSE 443
+USER microcrm
 
-CMD ["/usr/sbin/caddy", "run"]
+# La JVM adapte sa mémoire à la limite du conteneur
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
 
-FROM alpine:3.19 as back
+EXPOSE 8080
 
-COPY --from=back-build /src/build/libs/microcrm-0.0.1-SNAPSHOT.jar /app/back/microcrm-0.0.1-SNAPSHOT.jar
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=5 \
+    CMD wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1
 
-RUN apk add openjdk21-jre-headless
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 
-WORKDIR /app
+# -----------------------------------------------------------------------------
+# standalone : front et back dans un seul conteneur (démonstration locale,
+# non publiée). Docker Compose reste la méthode recommandée.
+# -----------------------------------------------------------------------------
+FROM back AS standalone
 
-EXPOSE 4200
+USER root
+RUN apk add --no-cache supervisor \
+    && mkdir -p /data /config \
+    && chown -R microcrm:microcrm /data /config
 
-CMD ["java", "-jar", "/app/back/microcrm-0.0.1-SNAPSHOT.jar"]
+COPY --from=front /usr/bin/caddy /usr/bin/caddy
+COPY --from=front /srv /srv
+COPY misc/docker/Caddyfile /etc/caddy/Caddyfile
+COPY misc/docker/supervisor.ini /etc/supervisor.ini
 
-FROM alpine:3.19 as standalone
+# Caddy relaie /api vers l'API du même conteneur
+ENV API_UPSTREAM=127.0.0.1:8080 \
+    XDG_DATA_HOME=/data \
+    XDG_CONFIG_HOME=/config
 
-COPY --from=front / /
-COPY --from=back / /
-COPY misc/docker/supervisor.ini /app/supervisor.ini
+USER microcrm
 
-RUN apk add supervisor
+EXPOSE 80 443
 
-WORKDIR /app
-
-CMD ["/usr/bin/supervisord", "-c", "/app/supervisor.ini"]
-
-
-
+HEALTHCHECK NONE
+ENTRYPOINT []
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor.ini"]

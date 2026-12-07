@@ -109,6 +109,50 @@ jobs:
           if-no-files-found: error
 
   # ---------------------------------------------------------------------------
+  # Images Docker : construction des images finales puis scan de vulnérabilités
+  # avec Trivy (OS Alpine, binaires Go de Caddy, dépendances Java du JAR).
+  # Échec si une faille HIGH ou CRITICAL a un correctif disponible : il suffit
+  # alors de reconstruire ou de monter de version. L'exécution hebdomadaire
+  # détecte les nouvelles CVE sans modification du code.
+  # ---------------------------------------------------------------------------
+  images:
+    name: Images Docker (build et scan Trivy)
+    needs: [back, front]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TRIVY_IMAGE: aquasec/trivy:0.69.3
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Construire les images front et back
+        run: |
+          docker build --pull --target back  -t microcrm/back:ci  .
+          docker build --pull --target front -t microcrm/front:ci .
+
+      - name: Taille des images
+        run: docker image ls microcrm
+
+      - name: Scanner les images (HIGH et CRITICAL corrigeables)
+        run: |
+          for image in microcrm/back:ci microcrm/front:ci; do
+            echo "::group::Trivy ${image}"
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "${HOME}/.cache/trivy:/root/.cache/trivy" \
+              -v "${PWD}/.trivyignore:/work/.trivyignore:ro" \
+              "${TRIVY_IMAGE}" image \
+                --ignorefile /work/.trivyignore \
+                --scanners vuln \
+                --severity HIGH,CRITICAL \
+                --ignore-unfixed \
+                --exit-code 1 \
+                "${image}"
+            echo "::endgroup::"
+          done
+
+  # ---------------------------------------------------------------------------
   # Qualité et sécurité : analyse SonarQube Cloud et Quality Gate « Sonar way ».
   # La Quality Gate refusée fait échouer le job (sonar.qualitygate.wait=true).
   # Ignorée pour les pull requests de forks et de Dependabot, qui n'ont pas
@@ -155,7 +199,7 @@ jobs:
   # ---------------------------------------------------------------------------
   weekly-failure-issue:
     name: Ticket en cas d'échec hebdomadaire
-    needs: [back, front, sonar]
+    needs: [back, front, images, sonar]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
