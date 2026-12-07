@@ -1,0 +1,19 @@
+# Vulnérabilités acceptées temporairement, avec justification et date d'expiration.
+# Passée la date, Trivy les signale de nouveau et la CI échoue : il faut alors
+# monter de version (Caddy) ou renouveler l'exception en la justifiant.
+# Détails : docs/conteneurisation.md, section « Scan de vulnérabilités ».
+
+# golang.org/x/net/html (binaire Caddy 2.11.9, dernière version publiée) :
+# déni de service sur du HTML malveillant analysé par le serveur. Le Caddyfile
+# n'active ni templates ni markdown : Caddy ne fait que servir des fichiers
+# statiques et relayer /api, il n'analyse jamais de HTML.
+CVE-2026-78661 exp:2027-01-31
+
+# spring-webmvc 6.2.19 (Spring Boot 3.5.16, dernière version 3.x) : corrigées
+# uniquement dans Spring Framework 7.0.9, soit une migration vers Spring Boot 4.
+# - CVE-2026-47884 : exécution de code via XsltView
+# - CVE-2026-47890 : corruption de flux Server-Sent Events avec fragments de vues
+# L'API est une API JSON Spring Data REST : aucune vue XSLT, aucun flux SSE
+# (vérifié dans le code), le code vulnérable n'est jamais atteint.
+CVE-2026-47884 exp:2027-01-31
+CVE-2026-47890 exp:2027-01-31
