@@ -1,0 +1,4 @@
+# Scripts shell : fins de ligne LF, sinon ils échouent sous Linux (CI, Docker)
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf

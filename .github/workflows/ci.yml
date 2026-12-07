@@ -1,0 +1,173 @@
+name: CI
+
+# Plan de testing : chaque pull request vers main, chaque push sur main,
+# et chaque lundi matin (détecter ce qui casse sans modification du code).
+# Les push sur les branches de travail sont testés par leur pull request.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # lundi, 6 h UTC
+  workflow_dispatch:
+
+# Droits minimaux : lecture par défaut
+permissions:
+  contents: read
+
+# Un nouveau push sur une pull request annule l'exécution précédente
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Back-end : compilation, tests (contexte Spring + intégration JPA/HSQLDB),
+  # rapport de couverture JaCoCo. Exécuté en parallèle du front.
+  # ---------------------------------------------------------------------------
+  back:
+    name: Back-end (build et tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: back
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurer Gradle (cache, validation du wrapper)
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Construire et tester
+        run: ./gradlew build sonarLibs
+
+      - name: Conserver les rapports de tests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: back-test-reports
+          path: back/build/reports/tests/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Transmettre les classes et la couverture à SonarQube Cloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: back-sonar-inputs
+          path: |
+            back/build/classes/
+            back/build/reports/jacoco/
+            back/build/sonar-libs/
+          retention-days: 1
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Front-end : tests Jasmine/Karma avec couverture LCOV, puis build de
+  # production (budget du bundle initial : 1 Mo maximum, défini dans angular.json).
+  # ---------------------------------------------------------------------------
+  front:
+    name: Front-end (tests et build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer Node 20
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+
+      - name: Installer les dépendances (reproductible)
+        run: npm ci
+
+      - name: Exécuter les tests unitaires
+        run: npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox --code-coverage
+
+      - name: Build de production
+        run: npm run build
+
+      - name: Transmettre la couverture à SonarQube Cloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: front-coverage
+          path: front/coverage/
+          retention-days: 1
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Qualité et sécurité : analyse SonarQube Cloud et Quality Gate « Sonar way ».
+  # La Quality Gate refusée fait échouer le job (sonar.qualitygate.wait=true).
+  # Ignorée pour les pull requests de forks et de Dependabot, qui n'ont pas
+  # accès aux secrets ; leurs tests restent obligatoires.
+  # ---------------------------------------------------------------------------
+  sonar:
+    name: SonarQube Cloud (qualité et sécurité)
+    needs: [back, front]
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le code (historique complet pour le nouveau code)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Récupérer les classes et la couverture du back
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: back-sonar-inputs
+          path: back/build/
+
+      - name: Récupérer la couverture du front
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: front-coverage
+          path: front/coverage/
+
+      - name: Analyser avec SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+
+  # ---------------------------------------------------------------------------
+  # Exécution hebdomadaire en échec : un ticket est ouvert, à traiter dans la semaine.
+  # ---------------------------------------------------------------------------
+  weekly-failure-issue:
+    name: Ticket en cas d'échec hebdomadaire
+    needs: [back, front, sonar]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Ouvrir un ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create \
+            --repo "${{ github.repository }}" \
+            --title "Échec de la CI hebdomadaire du $(date -u +%F)" \
+            --body "L'exécution planifiée sur main a échoué sans modification du code (nouvelle faille, dépendance ou image modifiée). Détails : ${RUN_URL}. À traiter dans la semaine."

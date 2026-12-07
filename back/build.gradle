@@ -1,5 +1,6 @@
 plugins {
 	id 'java'
+	id 'jacoco'
 	id 'org.springframework.boot' version '3.2.5'
 	id 'io.spring.dependency-management' version '1.1.4'
 	id 'com.adarshr.test-logger' version '4.0.0'
@@ -26,6 +27,26 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+jacoco {
+    toolVersion = '0.8.12'
+}
+
 test {
     useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+// Couverture lue par SonarQube Cloud
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+    }
+}
+
+// Bibliothèques nécessaires à l'analyse Java de SonarQube Cloud
+tasks.register('sonarLibs', Sync) {
+    from configurations.testRuntimeClasspath, configurations.testCompileClasspath
+    into layout.buildDirectory.dir('sonar-libs')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
