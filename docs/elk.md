@@ -36,6 +36,14 @@ visualisés dans un tableau de bord Kibana : erreurs, volume de logs, fréquence
    `elastic` et le mot de passe `ELASTIC_PASSWORD`, puis ouvrir **Tableaux de bord →
    MicroCRM - Logs applicatifs**.
 
+   Le mot de passe est la valeur de `ELASTIC_PASSWORD` dans **`.env`** (et non
+   `.env.example`). Attention : Elasticsearch ne lit cette valeur qu'au **premier
+   démarrage**, puis la conserve dans son volume de données. Si elle est modifiée
+   ensuite dans `.env`, la connexion échoue (« mot de passe ou utilisateur
+   incorrect »). Il faut alors repartir de zéro avec
+   `docker compose -f docker-compose.yml -f docker-compose.elk.yml down -v`, ce qui
+   efface aussi les logs collectés, puis relancer.
+
 L'application seule (`docker compose up`) fonctionne toujours sans ELK. La stack
 est un fichier séparé qui se superpose au premier.
 

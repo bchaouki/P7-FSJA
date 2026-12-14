@@ -174,3 +174,14 @@ bash misc/elk/generate-traffic.sh 20   # trafic de démonstration
 
 Tableau de bord Kibana sur http://localhost:5601 (utilisateur `elastic`). Voir
 [docs/elk.md](docs/elk.md).
+
+### Métriques DORA et KPI
+
+Fréquence de déploiement, délai de mise en production, taux d'échec, délai de
+rétablissement, durées du pipeline et qualité SonarQube, recalculés à la demande :
+
+```shell
+node misc/metrics/dora-kpi.js
+```
+
+Définitions, cibles, mesures et plan d'action : [docs/kpi-dora.md](docs/kpi-dora.md).
