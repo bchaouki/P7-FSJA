@@ -153,3 +153,24 @@ docker run -it --rm -p 8080:8080 -p 80:80 -p 443:443 orion-microcrm-standalone:l
 ```
 
 L'application sera disponible sur https://localhost et l'API sur http://localhost:8080.
+
+### Docker Compose (recommandé)
+
+```shell
+docker compose up --build
+```
+
+L'application est disponible sur https://localhost. Les choix de conteneurisation et
+de sécurité des images sont détaillés dans [docs/conteneurisation.md](docs/conteneurisation.md).
+
+### Centralisation des logs (ELK)
+
+Après avoir renseigné les mots de passe de la stack dans `.env` (voir `.env.example`) :
+
+```shell
+docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d --build
+bash misc/elk/generate-traffic.sh 20   # trafic de démonstration
+```
+
+Tableau de bord Kibana sur http://localhost:5601 (utilisateur `elastic`). Voir
+[docs/elk.md](docs/elk.md).

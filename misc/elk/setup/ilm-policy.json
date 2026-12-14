@@ -1,0 +1,18 @@
+{
+  "policy": {
+    "_meta": {
+      "description": "Logs MicroCRM : un index par jour, supprimé après 7 jours"
+    },
+    "phases": {
+      "hot": {
+        "actions": {}
+      },
+      "delete": {
+        "min_age": "7d",
+        "actions": {
+          "delete": {}
+        }
+      }
+    }
+  }
+}

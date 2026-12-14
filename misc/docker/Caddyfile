@@ -1,7 +1,23 @@
+# Options globales
+{
+	# Ne pas tenter d'installer l'autorité de certification locale de Caddy dans
+	# le magasin du système : impossible (et inutile) dans un conteneur non root,
+	# cette tentative produisait une fausse erreur dans les logs
+	skip_install_trust
+}
+
 # Adresse du site : "localhost" en local (certificat émis par l'autorité interne
 # de Caddy), un nom de domaine en production (certificat Let's Encrypt).
 {$SITE_ADDRESS:localhost} {
 	encode zstd gzip
+
+	# Journal d'accès en JSON sur la sortie standard (une ligne par requête :
+	# méthode, URI, statut, durée). Cookies et en-têtes d'authentification masqués
+	# par Caddy. Collecté par la stack ELK (docs/elk.md).
+	log {
+		output stdout
+		format json
+	}
 
 	# API : /api/persons -> http://back:8080/persons
 	handle_path /api/* {

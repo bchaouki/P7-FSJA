@@ -1,0 +1,169 @@
+# Stack ELK : centralisation des logs de MicroCRM (back Spring Boot + front Caddy).
+# Se superpose à docker-compose.yml :
+#   docker compose -f docker-compose.yml -f docker-compose.elk.yml up -d
+# Kibana : http://localhost:5601 (utilisateur elastic, mot de passe ELASTIC_PASSWORD)
+# Choix justifiés dans docs/elk.md.
+
+# Versions figées, identiques pour les trois composants (images officielles Docker Hub)
+
+services:
+  # ---------------------------------------------------------------------------
+  # Elasticsearch : stockage et recherche des logs (nœud unique, local)
+  # ---------------------------------------------------------------------------
+  elasticsearch:
+    image: elasticsearch:9.5.7
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+      # Authentification activée : aucun accès anonyme aux logs
+      xpack.security.enabled: "true"
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?définir ELASTIC_PASSWORD dans .env}
+      # Réseau Docker privé uniquement (port non publié) : pas de TLS en local
+      xpack.security.http.ssl.enabled: "false"
+      xpack.license.self_generated.type: basic
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - elk
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -u elastic:$${ELASTIC_PASSWORD} http://localhost:9200/_cluster/health?wait_for_status=yellow >/dev/null"]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 12
+
+  # ---------------------------------------------------------------------------
+  # Initialisation (une seule fois, idempotente) : mots de passe, utilisateur
+  # Logstash à droits restreints, rétention, modèle d'index
+  # ---------------------------------------------------------------------------
+  elk-setup:
+    image: elasticsearch:9.5.7
+    restart: "no"
+    command: ["bash", "/setup/setup.sh", "elasticsearch"]
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+      KIBANA_SYSTEM_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:?définir KIBANA_SYSTEM_PASSWORD dans .env}
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD:?définir LOGSTASH_WRITER_PASSWORD dans .env}
+    volumes:
+      - ./misc/elk/setup:/setup:ro
+    networks:
+      - elk
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Logstash : reçoit les logs des conteneurs (GELF), les normalise au format
+  # ECS et les indexe dans Elasticsearch
+  # ---------------------------------------------------------------------------
+  logstash:
+    image: logstash:9.5.7
+    restart: unless-stopped
+    environment:
+      LS_JAVA_OPTS: "-Xms256m -Xmx256m"
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD}
+    volumes:
+      - ./misc/elk/logstash/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./misc/elk/logstash/pipeline:/usr/share/logstash/pipeline:ro
+    ports:
+      # Le démon Docker (et lui seul, depuis l'hôte) y envoie les logs des conteneurs
+      - "127.0.0.1:12201:12201/udp"
+    networks:
+      - elk
+    depends_on:
+      elk-setup:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9600/_node/pipelines/main | grep -q '\"main\"'"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+  # ---------------------------------------------------------------------------
+  # Kibana : exploration des logs et tableau de bord
+  # ---------------------------------------------------------------------------
+  kibana:
+    image: kibana:9.5.7
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_SYSTEM_PASSWORD}
+      I18N_LOCALE: fr-FR
+      TELEMETRY_OPTIN: "false"
+    ports:
+      - "127.0.0.1:5601:5601" # accessible depuis ce poste uniquement
+    networks:
+      - elk
+    depends_on:
+      elk-setup:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -u kibana_system:$${ELASTICSEARCH_PASSWORD} http://localhost:5601/api/status | grep -q '\"level\":\"available\"'"]
+      interval: 10s
+      timeout: 10s
+      start_period: 90s
+      retries: 18
+
+  # Import du tableau de bord (vue de données, visualisations, recherche)
+  kibana-setup:
+    image: elasticsearch:9.5.7
+    restart: "no"
+    command: ["bash", "/setup/setup.sh", "kibana"]
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+    volumes:
+      - ./misc/elk/setup:/setup:ro
+      - ./misc/elk/kibana:/kibana:ro
+    networks:
+      - elk
+    depends_on:
+      kibana:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Application : logs envoyés à Logstash par le pilote GELF de Docker.
+  # `docker compose logs` reste disponible (cache local du démon Docker).
+  # ---------------------------------------------------------------------------
+  back:
+    environment:
+      # Logs Spring Boot en JSON au format ECS (Elastic Common Schema)
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    logging:
+      driver: gelf
+      options:
+        gelf-address: "udp://127.0.0.1:12201"
+        tag: back
+    depends_on:
+      logstash:
+        condition: service_healthy
+
+  front:
+    logging:
+      driver: gelf
+      options:
+        gelf-address: "udp://127.0.0.1:12201"
+        tag: front
+    depends_on:
+      logstash:
+        condition: service_healthy
+
+networks:
+  elk:
+
+volumes:
+  es_data:

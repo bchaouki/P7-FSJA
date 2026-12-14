@@ -1,0 +1,9 @@
+# API de supervision de Logstash : interne au conteneur (healthcheck)
+api.http.host: 127.0.0.1
+api.http.port: 9600
+
+# Champs au format ECS (Elastic Common Schema)
+pipeline.ecs_compatibility: v8
+
+# Pas d'envoi de métriques de Logstash lui-même vers Elasticsearch
+xpack.monitoring.enabled: false
