@@ -18,12 +18,16 @@ FROM ${NODE_IMAGE} AS front-build
 
 WORKDIR /src
 
-# Dépendances d'abord : la couche reste en cache tant que le lockfile ne change pas
+# Dépendances d'abord : la couche reste en cache tant que le lockfile ne change pas.
+# --ignore-scripts : aucun script d'installation tiers n'est exécuté (aucun n'est
+# nécessaire : esbuild obtient son binaire par une dépendance optionnelle).
 COPY front/package.json front/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
+# Script du package.json : Angular CLI installé par le lockfile, rien n'est
+# téléchargé à la volée (contrairement à npx)
 COPY front/ ./
-RUN npx ng build --configuration production
+RUN npm run build -- --configuration production
 
 # -----------------------------------------------------------------------------
 # back-build : exécute ./gradlew build, tests compris

@@ -91,8 +91,8 @@ jobs:
           cache: npm
           cache-dependency-path: front/package-lock.json
 
-      - name: Installer les dépendances (reproductible)
-        run: npm ci
+      - name: Installer les dépendances (reproductible, sans scripts d'installation)
+        run: npm ci --ignore-scripts
 
       - name: Exécuter les tests unitaires
         run: npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox --code-coverage
