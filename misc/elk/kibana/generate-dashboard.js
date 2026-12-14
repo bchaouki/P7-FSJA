@@ -1,8 +1,12 @@
 // Génère misc/elk/kibana/microcrm-dashboard.ndjson : vue de données, visualisations
 // Lens, recherche « Dernières erreurs » et tableau de bord « MicroCRM - Logs applicatifs ».
 // Importé automatiquement par le service kibana-setup (docker-compose.elk.yml).
-// Usage : node misc/elk/kibana/generate-dashboard.js misc/elk/kibana/microcrm-dashboard.ndjson
+// Usage : node misc/elk/kibana/generate-dashboard.js
+// Le fichier produit est toujours écrit à côté du script (aucun chemin reçu en
+// argument : pas d'écriture possible ailleurs dans le système de fichiers).
 const fs = require('fs');
+const path = require('path');
+const OUTPUT_FILE = path.join(__dirname, 'microcrm-dashboard.ndjson');
 const DV = 'microcrm-logs';
 const LEVEL_COLORS = { error: '#BD271E', warn: '#F5A700', info: '#54B399', debug: '#6092C0' };
 const levelColorMapping = {
@@ -135,5 +139,5 @@ out.push({
   references: layout.map(([id, type], i) => ({ name: `panel_p${i}`, type, id })),
 });
 
-fs.writeFileSync(process.argv[2], out.map((o) => JSON.stringify(o)).join('\n') + '\n');
-console.log(`${out.length} objets écrits`);
+fs.writeFileSync(OUTPUT_FILE, out.map((o) => JSON.stringify(o)).join('\n') + '\n');
+console.log(`${out.length} objets écrits dans ${OUTPUT_FILE}`);
