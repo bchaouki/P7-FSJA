@@ -16,7 +16,7 @@ ARG ALPINE_IMAGE=alpine:3.23.8
 # code de Caddy mais pas encore dans une version publiée). À retirer à la
 # prochaine version de Caddy qui les inclut. Voir docs/conteneurisation.md.
 ARG CADDY_VERSION=v2.11.9
-ARG CADDY_REPLACES="github.com/klauspost/compress=github.com/klauspost/compress@v1.20.3 golang.org/x/net=golang.org/x/net@v0.62.0"
+ARG CADDY_REPLACES="github.com/klauspost/compress=github.com/klauspost/compress@v1.20.3 golang.org/x/net=golang.org/x/net@v0.65.0"
 
 # -----------------------------------------------------------------------------
 # front-build : installe les dépendances et compile Angular

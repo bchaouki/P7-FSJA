@@ -11,3 +11,9 @@
 # (vérifié dans le code), le code vulnérable n'est jamais atteint.
 CVE-2026-47884 exp:2027-01-31
 CVE-2026-47890 exp:2027-01-31
+
+# spring-web 6.2.19 : corrigée uniquement dans Spring Framework 7.0.9 (Spring Boot 4).
+# - CVE-2026-47889 : attribut SameSite absent des cookies WebFlux servis par Jetty 12
+# Le back utilise Spring MVC sur Tomcat : ni WebFlux ni Jetty dans le JAR
+# (vérifié le 24/12/2026), et l'API ne crée aucun cookie.
+CVE-2026-47889 exp:2027-01-31

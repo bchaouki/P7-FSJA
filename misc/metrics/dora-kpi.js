@@ -43,6 +43,10 @@ const duration = (millis) => {
 };
 const seconds = (value) => (value === null ? 'n/a' : `${Math.round(value)} s`);
 const percent = (part, total) => (total ? `${Math.round((100 * part) / total)} %` : 'n/a');
+// Neutralise les caractères de contrôle (retours à la ligne, échappements de
+// terminal) avant affichage : protection contre l'injection dans les logs
+// eslint-disable-next-line no-control-regex
+const sanitize = (text) => String(text).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
 
 // --- Collecte ----------------------------------------------------------------
 async function collect() {
@@ -220,8 +224,10 @@ async function quality() {
     `| Duplication | ${q.duplication} % (${q.ncloc} lignes de code) |`,
     `| Historique de la Quality Gate | ${q.gateEvents.join(' ; ') || 'n/a'} |`,
   ];
-  console.log(lines.join('\n'));
+  // Les valeurs viennent d'API externes : caractères de contrôle (retours à la
+  // ligne compris) neutralisés pour qu'aucune donnée ne puisse forger de ligne
+  console.log(lines.map(sanitize).join('\n'));
 })().catch((error) => {
-  console.error(`Échec du calcul : ${error.message}`);
+  console.error(`Échec du calcul : ${sanitize(error.message)}`);
   process.exit(1);
 });

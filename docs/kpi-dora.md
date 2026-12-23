@@ -97,7 +97,7 @@ Médianes des jobs réussis (10 tentatives d'exécution, 8 exécutions) :
 | Maintenabilité / revue des points sensibles | **A / A** (100 % revus) | A / A | 🟢 |
 | Fiabilité | **C** : 21 bugs | A | 🔴 |
 | Sécurité | **C** : 5 vulnérabilités | A | 🔴 |
-| Vulnérabilités HIGH/CRITICAL corrigeables dans les images (Trivy) | **0** (2 exceptions justifiées, échéance 31/01/2027) | 0 | 🟢 |
+| Vulnérabilités HIGH/CRITICAL corrigeables dans les images (Trivy) | **0** (3 exceptions justifiées, échéance 31/01/2027) | 0 | 🟢 |
 
 La Quality Gate ne porte que sur le **nouveau code**. Les notes C viennent toutes
 du **code applicatif d'origine**, aucune du travail CI/CD :
