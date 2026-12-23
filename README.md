@@ -185,3 +185,8 @@ node misc/metrics/dora-kpi.js
 ```
 
 Définitions, cibles, mesures et plan d'action : [docs/kpi-dora.md](docs/kpi-dora.md).
+
+### Sécurité
+
+Analyse SonarQube (vulnérabilités, duplications, complexité, règles critiques,
+couverture), mesures en place et plan d'action : [docs/plan-securite.md](docs/plan-securite.md).
