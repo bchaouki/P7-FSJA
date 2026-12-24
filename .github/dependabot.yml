@@ -1,0 +1,91 @@
+# Mises à jour automatiques des dépendances : Dependabot ouvre une pull request,
+# la CI la teste (build, tests, scan Trivy) avant toute fusion.
+# Les montées de version MAJEURES qui imposent une migration (Angular, Node, Java,
+# Spring Boot) sont exclues : elles se planifient et se testent à part.
+# Démarche complète : docs/plan-mise-a-jour.md
+version: 2
+
+updates:
+  # Back : Spring Boot, plugins et bibliothèques Gradle
+  - package-ecosystem: gradle
+    directory: /back
+    schedule: &weekly
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    labels: [dependencies, back]
+    commit-message:
+      prefix: "deps(back)"
+    groups:
+      back-mineures:
+        update-types: [minor, patch]
+    ignore:
+      # Spring Boot 4 : migration planifiée (docs/plan-mise-a-jour.md)
+      - dependency-name: "org.springframework.boot"
+        update-types: [version-update:semver-major]
+
+  # Front : Angular et paquets npm
+  - package-ecosystem: npm
+    directory: /front
+    schedule: *weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies, front]
+    commit-message:
+      prefix: "deps(front)"
+    groups:
+      # Les paquets Angular évoluent ensemble (versions alignées)
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "zone.js", "typescript"]
+        update-types: [minor, patch]
+      front-mineures:
+        update-types: [minor, patch]
+    ignore:
+      # Montée majeure d'Angular : `ng update`, migration guidée et testée à part
+      - dependency-name: "@angular/*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@angular-devkit/*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "typescript"
+        update-types: [version-update:semver-major]
+
+  # Images de base du Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    schedule: *weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: "deps(docker)"
+    ignore:
+      # Node : version imposée par Angular 17 ; Java 17 : version du projet
+      - dependency-name: "node"
+        update-types: [version-update:semver-major]
+      - dependency-name: "eclipse-temurin"
+        update-types: [version-update:semver-major]
+
+  # Images de la stack ELK (docker-compose.elk.yml)
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: *weekly
+    open-pull-requests-limit: 3
+    labels: [dependencies, elk]
+    commit-message:
+      prefix: "deps(elk)"
+    groups:
+      # Elasticsearch, Logstash et Kibana doivent avoir la même version
+      elastic:
+        patterns: ["elasticsearch", "logstash", "kibana"]
+
+  # Actions GitHub (figées par SHA dans ci.yml)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: *weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies, ci]
+    commit-message:
+      prefix: "deps(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
