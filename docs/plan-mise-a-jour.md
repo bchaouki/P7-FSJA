@@ -96,7 +96,7 @@ Quand une vulnérabilité n'a pas de correctif compatible, elle est acceptée da
 `.trivyignore` avec **trois éléments obligatoires** : la justification (pourquoi
 le code vulnérable n'est pas atteint), la vérification faite, et une **date
 d'expiration**. Passée cette date, la CI échoue de nouveau et oblige à décider.
-Aujourd'hui, les trois CVE Spring acceptées expirent le **31/01/2027**. Cette date
+Aujourd'hui, les cinq CVE Spring acceptées expirent le **31/01/2027**. Cette date
 cadre la migration vers Spring Boot 4.
 
 ### 3.5 Surveillance continue
@@ -119,7 +119,7 @@ contrôle après déploiement validé, documentation à jour.
 |---|---|---|---|---|
 | 1 | **Node 20 → 24 LTS** (image de build du front) | Janvier 2027 | Hors support. Ne touche que le build, et Angular récent l'exige | Changer le `FROM` du `Dockerfile` et `node-version` dans la CI. Le build et les tests disent si Angular 17 suit (sinon, le faire avec l'étape 2) |
 | 2 | **Angular 17 → 21 ou 22** | T1 2027 | Hors support depuis mai 2025 | `ng update @angular/core@18 @angular/cli@18`, puis 19, 20… **une version majeure à la fois**, avec les migrations automatiques, et la CI à chaque étape |
-| 3 | **Spring Boot 3.5 → 4.x** (Spring Framework 7, Jackson 3) | **Avant le 31/01/2027** | Hors support gratuit. Supprime les 3 exceptions `.trivyignore` | Passer d'abord par la dernière 3.5 sans aucun avertissement de dépréciation, puis suivre le guide de migration. Point d'attention : compatibilité de `spring-boot-data-fixtures` |
+| 3 | **Spring Boot 3.5 → 4.x** (Spring Framework 7, Jackson 3) | **Avant le 31/01/2027** | Hors support gratuit. Supprime les 5 exceptions `.trivyignore` | Passer d'abord par la dernière 3.5 sans aucun avertissement de dépréciation, puis suivre le guide de migration. Point d'attention : compatibilité de `spring-boot-data-fixtures` |
 | 4 | Gradle 8.7 → dernière 8.x, puis 9 | Avec l'étape 3 | Spring Boot 4 demande un Gradle récent | `./gradlew wrapper --gradle-version <version>` |
 | 5 | Java 17 → 21 LTS | 2027 | 17 est supporté jusqu'en 2029 : pas d'urgence, mais gains de performance (threads virtuels) | Changer l'image Temurin et `sourceCompatibility` |
 

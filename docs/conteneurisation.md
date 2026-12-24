@@ -219,10 +219,12 @@ Spring Framework 7, ce qui impose une migration vers Spring Boot 4 :
 | CVE-2026-47884 | CRITICAL | Vues `XsltView` | Non |
 | CVE-2026-47890 | CRITICAL | Server-Sent Events avec fragments de vues | Non |
 | CVE-2026-47889 (`spring-web`, détectée le 21/12/2026) | HIGH | Cookies WebFlux sur Jetty 12 (attribut `SameSite`) | Non : Spring MVC sur Tomcat, ni WebFlux ni Jetty dans le JAR, aucun cookie |
+| CVE-2026-59313 (`spring-webmvc`, détectée le 24/12/2026) | CRITICAL | Server-Sent Events du framework web fonctionnel | Non : aucune route fonctionnelle, aucun flux SSE |
+| CVE-2026-59282 (`spring-beans`, détectée le 24/12/2026) | HIGH | Liaison de données (`DataBinder`) avec un chemin fourni par le client : déni de service | Non atteint : aucun contrôleur ni formulaire. Chemins indexés testés sur l'API lancée (paramètres, tri, formulaire, JSON, JSON Patch), sans effet sur la mémoire |
 
 L'API est une API JSON générée par Spring Data REST : le code ne contient ni vue
 XSLT ni flux SSE (vérifié par recherche dans les sources), et le JAR ne contient
-ni WebFlux ni Jetty. Ces trois CVE sont acceptées dans `.trivyignore` jusqu'au
+ni WebFlux ni Jetty. Ces cinq CVE sont acceptées dans `.trivyignore` jusqu'au
 31/01/2027. La correction définitive est la
 **migration vers Spring Boot 4**, à planifier comme un chantier à part : changement
 de version majeure (Jackson 3, Spring Framework 7), et compatibilité à vérifier
@@ -230,7 +232,7 @@ pour la bibliothèque `spring-boot-data-fixtures`.
 
 Bilan : les deux images passent le contrôle de la CI (aucune faille HIGH/CRITICAL
 corrigeable non justifiée), vérifié avec Trivy 0.77.0. Seules exceptions restantes :
-les trois CVE Spring ci-dessus.
+les cinq CVE Spring ci-dessus.
 
 ### Exécution hebdomadaire du 21/12/2026 : nouvelles CVE détectées
 

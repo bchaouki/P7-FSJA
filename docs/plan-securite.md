@@ -141,7 +141,7 @@ l'architecture :
 | Pas d'en-tête **Content-Security-Policy** ni **HSTS** | 🟠 Moyenne | Réduirait l'impact d'une injection de script et forcerait le HTTPS durablement |
 | Pas de limitation de débit | 🟠 Moyenne | L'API et la création de données peuvent être saturées |
 | Erreurs du front invisibles | 🟠 Moyenne | Les erreurs JavaScript du navigateur ne sont pas collectées (seules les requêtes HTTP le sont, via Caddy) |
-| 3 CVE Spring acceptées (`spring-webmvc`, `spring-web`) | 🟢 Faible | Code vulnérable non utilisé (XSLT, SSE, WebFlux sur Jetty), exception expirant le **31/01/2027** : migration vers Spring Boot 4 à planifier |
+| 5 CVE Spring acceptées (`spring-webmvc`, `spring-web`, `spring-beans`) | 🟢 Faible | Code vulnérable non utilisé (XSLT, SSE, WebFlux sur Jetty, liaison de données), exception expirant le **31/01/2027** : migration vers Spring Boot 4 à planifier |
 | Stack ELK sans TLS | 🟢 Faible (local) | Trafic interne au réseau Docker ; TLS requis hors poste de développement |
 
 ## 3. Plan d'action
@@ -162,7 +162,7 @@ Priorités : **P1** avant toute mise en production, **P2** dans le mois, **P3** 
 | P3 | Labels et en-têtes de tableau (accessibilité) | 14 règles `Web:*` | Note de fiabilité A |
 | P3 | Classe mère `@MappedSuperclass` pour les champs d'audit | Duplication 1,5 % → 0 % | Sonar |
 | P3 | Injection par constructeur dans la fixture et les tests | 4 × `S6813` | Sonar |
-| P3 | Migration vers **Spring Boot 4** | 3 CVE acceptées (échéance **31/01/2027**) | Trivy sans exception |
+| P3 | Migration vers **Spring Boot 4** | 5 CVE acceptées (échéance **31/01/2027**) | Trivy sans exception |
 | P3 | Collecte des erreurs JavaScript du navigateur et **alertes Kibana** (taux de 5xx, exceptions du back) | Détection en exécution | Alerte déclenchée en test |
 
 **Objectif à l'issue de P1 et P2** : notes de sécurité et de fiabilité SonarQube

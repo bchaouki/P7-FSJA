@@ -17,3 +17,16 @@ CVE-2026-47890 exp:2027-01-31
 # Le back utilise Spring MVC sur Tomcat : ni WebFlux ni Jetty dans le JAR
 # (vérifié le 24/12/2026), et l'API ne crée aucun cookie.
 CVE-2026-47889 exp:2027-01-31
+
+# spring-webmvc et spring-beans 6.2.19, détectées le 24/12/2026 : corrigées
+# uniquement dans Spring Framework 7.0.9 (Spring Boot 4), aucune version 6.2.20 publiée.
+# - CVE-2026-59313 : corruption de flux Server-Sent Events du framework web
+#   fonctionnel. Aucune route fonctionnelle ni flux SSE dans le code.
+# - CVE-2026-59282 : déni de service par la liaison de données (croissance de liste
+#   non bornée via un chemin comme persons[50000000]). Aucun contrôleur ni formulaire
+#   (@ModelAttribute) : Spring Data REST lit le JSON avec Jackson. Vérifié le
+#   24/12/2026 sur l'API lancée avec 256 Mo : chemins indexés en paramètre, tri,
+#   formulaire, JSON et JSON Patch sans effet sur la mémoire. À revérifier si un
+#   contrôleur Spring MVC est ajouté.
+CVE-2026-59313 exp:2027-01-31
+CVE-2026-59282 exp:2027-01-31
