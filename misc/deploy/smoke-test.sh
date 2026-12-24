@@ -13,7 +13,7 @@ CURL_OPTS=${CURL_OPTS--k}
 failures=0
 
 check() { # libellé, valeur obtenue, valeur attendue
-  if [ "$2" = "$3" ]; then
+  if [[ "$2" = "$3" ]]; then
     echo "OK    $1"
   else
     echo "ÉCHEC $1 : obtenu « $2 », attendu « $3 »"
@@ -48,7 +48,7 @@ check "en-tête Server masqué" "$(grep -ci '^server:' <<<"${headers}")" 0
 # 5. Exposition : l'API n'est pas joignable en direct depuis l'hôte
 check "port 8080 du back non publié" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:8080/ || true)" 000
 
-if [ "${failures}" -gt 0 ]; then
+if [[ "${failures}" -gt 0 ]]; then
   echo "${failures} contrôle(s) en échec : déploiement NON validé, revenir à la version précédente."
   exit 1
 fi

@@ -40,7 +40,7 @@ setup_elasticsearch() {
 
   echo "Dépôt d'instantanés microcrm-backup (volume es_snapshots)"
   # Volume monté ici et dans Elasticsearch : propriété donnée à l'UID 1000
-  if [ -d /snapshots ] && [ "$(id -u)" = "0" ]; then chown -R 1000:0 /snapshots; fi
+  if [[ -d /snapshots && "$(id -u)" = "0" ]]; then chown -R 1000:0 /snapshots; fi
   call -X PUT "${ES_URL}/_snapshot/microcrm-backup" \
     -H 'Content-Type: application/json' \
     -d '{"type":"fs","settings":{"location":"/usr/share/elasticsearch/snapshots","compress":true}}'
