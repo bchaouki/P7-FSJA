@@ -94,8 +94,10 @@ car Temurin publie des builds natifs Alpine/musl et Caddy est un binaire Go stat
 ### Versions figées
 
 Les tags sont complets (`17.0.21.1_2-jre-alpine-3.23`, jamais `latest` ni `17`) et
-regroupés en `ARG` en tête du `Dockerfile`. Un build donne toujours le même résultat,
-et une montée de version est un changement volontaire, relu et testé par la CI.
+écrits directement dans les `FROM` du `Dockerfile`, pour que Dependabot propose
+leurs mises à jour. Un build donne toujours le même résultat, et une montée de
+version est un changement volontaire, relu et testé par la CI
+([plan-mise-a-jour.md](plan-mise-a-jour.md)).
 
 ## Construction multi-étapes
 

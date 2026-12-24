@@ -37,6 +37,17 @@ setup_elasticsearch() {
   call -X PUT "${ES_URL}/_security/user/logstash_writer" \
     -H 'Content-Type: application/json' \
     -d "{\"password\":\"${LOGSTASH_WRITER_PASSWORD}\",\"roles\":[\"microcrm_logs_writer\"],\"full_name\":\"Logstash MicroCRM\"}"
+
+  echo "Dépôt d'instantanés microcrm-backup (volume es_snapshots)"
+  # Volume monté ici et dans Elasticsearch : propriété donnée à l'UID 1000
+  if [ -d /snapshots ] && [ "$(id -u)" = "0" ]; then chown -R 1000:0 /snapshots; fi
+  call -X PUT "${ES_URL}/_snapshot/microcrm-backup" \
+    -H 'Content-Type: application/json' \
+    -d '{"type":"fs","settings":{"location":"/usr/share/elasticsearch/snapshots","compress":true}}'
+
+  echo "Instantané quotidien (SLM) : logs et objets Kibana, 7 jours conservés"
+  call -X PUT "${ES_URL}/_slm/policy/microcrm-daily" \
+    -H 'Content-Type: application/json' -d @"${DIR}/slm-policy.json"
 }
 
 setup_kibana() {

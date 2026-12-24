@@ -5,12 +5,9 @@
 # - Images finales : uniquement le nécessaire à l'exécution, utilisateur non root.
 # Choix justifiés dans docs/conteneurisation.md.
 
-# Versions des images de base, figées (à mettre à jour volontairement)
-ARG NODE_IMAGE=node:20.20.2-alpine3.23
-ARG JDK_IMAGE=eclipse-temurin:17.0.21.1_2-jdk-alpine-3.23
-ARG JRE_IMAGE=eclipse-temurin:17.0.21.1_2-jre-alpine-3.23
-ARG CADDY_BUILDER_IMAGE=caddy:2.11.9-builder-alpine
-ARG ALPINE_IMAGE=alpine:3.23.8
+# Images de base : versions figées, écrites directement dans les FROM pour que
+# Dependabot propose leurs mises à jour (il ne lit pas les ARG). Voir
+# .github/dependabot.yml et docs/plan-mise-a-jour.md.
 
 # Caddy et dépendances Go corrigées (CVE détectées par Trivy, corrigées dans le
 # code de Caddy mais pas encore dans une version publiée). À retirer à la
@@ -21,7 +18,7 @@ ARG CADDY_REPLACES="github.com/klauspost/compress=github.com/klauspost/compress@
 # -----------------------------------------------------------------------------
 # front-build : installe les dépendances et compile Angular
 # -----------------------------------------------------------------------------
-FROM ${NODE_IMAGE} AS front-build
+FROM node:20.20.2-alpine3.23 AS front-build
 
 WORKDIR /src
 
@@ -39,7 +36,7 @@ RUN npm run build -- --configuration production
 # -----------------------------------------------------------------------------
 # back-build : exécute ./gradlew build, tests compris
 # -----------------------------------------------------------------------------
-FROM ${JDK_IMAGE} AS back-build
+FROM eclipse-temurin:17.0.21.1_2-jdk-alpine-3.23 AS back-build
 
 WORKDIR /src
 
@@ -57,7 +54,7 @@ RUN ./gradlew build --no-daemon \
 # caddy-build : compile Caddy avec xcaddy (outil officiel) et des dépendances
 # corrigées. Le binaire reste celui de la version officielle, modules identiques.
 # -----------------------------------------------------------------------------
-FROM ${CADDY_BUILDER_IMAGE} AS caddy-build
+FROM caddy:2.11.9-builder-alpine AS caddy-build
 
 ARG CADDY_VERSION
 ARG CADDY_REPLACES
@@ -73,7 +70,7 @@ RUN set -eu; \
 # Base Alpine officielle + binaire Caddy : mêmes réglages que l'image caddy
 # officielle, sans y empiler un second binaire (50 Mo de couche en double).
 # -----------------------------------------------------------------------------
-FROM ${ALPINE_IMAGE} AS front
+FROM alpine:3.23.8 AS front
 
 COPY --from=caddy-build /caddy /usr/bin/caddy
 
@@ -107,7 +104,7 @@ CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile
 # -----------------------------------------------------------------------------
 # back : exécute l'API Spring Boot (port 8080)
 # -----------------------------------------------------------------------------
-FROM ${JRE_IMAGE} AS back
+FROM eclipse-temurin:17.0.21.1_2-jre-alpine-3.23 AS back
 
 # Correctifs de sécurité Alpine publiés depuis l'image de base, puis utilisateur dédié
 RUN apk upgrade --no-cache \

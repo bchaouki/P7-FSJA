@@ -1,2 +1,5 @@
 # Variables locales de Docker Compose (peuvent contenir des valeurs sensibles)
 .env
+
+# Sauvegardes locales (misc/backup/backup.sh) : jamais commitées
+/backups/

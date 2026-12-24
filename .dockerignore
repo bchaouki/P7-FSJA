@@ -10,6 +10,7 @@ docker-compose*.yml
 docs
 misc/screenshots
 misc/elk
+backups
 
 /back/.gradle
 /back/build

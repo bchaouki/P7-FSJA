@@ -190,3 +190,14 @@ Définitions, cibles, mesures et plan d'action : [docs/kpi-dora.md](docs/kpi-dor
 
 Analyse SonarQube (vulnérabilités, duplications, complexité, règles critiques,
 couverture), mesures en place et plan d'action : [docs/plan-securite.md](docs/plan-securite.md).
+
+### Déploiement, sauvegarde et mise à jour
+
+- [docs/plan-deploiement.md](docs/plan-deploiement.md) : prérequis, ordre de
+  déploiement, contrôle après déploiement (`misc/deploy/smoke-test.sh`), retour
+  arrière.
+- [docs/plan-sauvegarde.md](docs/plan-sauvegarde.md) : données sauvegardées,
+  fréquence, instantanés Elasticsearch quotidiens, scripts
+  `misc/backup/backup.sh` et `restore.sh`, test de restauration.
+- [docs/plan-mise-a-jour.md](docs/plan-mise-a-jour.md) : Dependabot, règles de
+  mise à jour, feuille de route des migrations majeures.

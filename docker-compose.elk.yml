@@ -22,8 +22,11 @@ services:
       # Réseau Docker privé uniquement (port non publié) : pas de TLS en local
       xpack.security.http.ssl.enabled: "false"
       xpack.license.self_generated.type: basic
+      # Dépôt d'instantanés (sauvegardes) : voir docs/plan-sauvegarde.md
+      path.repo: /usr/share/elasticsearch/snapshots
     volumes:
       - es_data:/usr/share/elasticsearch/data
+      - es_snapshots:/usr/share/elasticsearch/snapshots
     networks:
       - elk
     deploy:
@@ -45,12 +48,16 @@ services:
     image: elasticsearch:9.5.7
     restart: "no"
     command: ["bash", "/setup/setup.sh", "elasticsearch"]
+    # root le temps de rendre le dépôt d'instantanés accessible en écriture à
+    # Elasticsearch (UID 1000) : un volume nommé neuf appartient à root
+    user: "0:0"
     environment:
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
       KIBANA_SYSTEM_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:?définir KIBANA_SYSTEM_PASSWORD dans .env}
       LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD:?définir LOGSTASH_WRITER_PASSWORD dans .env}
     volumes:
       - ./misc/elk/setup:/setup:ro
+      - es_snapshots:/snapshots
     networks:
       - elk
     depends_on:
@@ -167,3 +174,4 @@ networks:
 
 volumes:
   es_data:
+  es_snapshots: # instantanés quotidiens des logs et des objets Kibana
