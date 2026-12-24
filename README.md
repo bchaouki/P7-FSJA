@@ -191,6 +191,11 @@ Définitions, cibles, mesures et plan d'action : [docs/kpi-dora.md](docs/kpi-dor
 Analyse SonarQube (vulnérabilités, duplications, complexité, règles critiques,
 couverture), mesures en place et plan d'action : [docs/plan-securite.md](docs/plan-securite.md).
 
+### Bilan et amélioration continue
+
+Métriques DORA, KPI, résultats du pipeline et de SonarQube, tableaux de bord ELK
+et recommandations, avec captures d'écran : [docs/bilan-amelioration-continue.md](docs/bilan-amelioration-continue.md).
+
 ### Déploiement, sauvegarde et mise à jour
 
 - [docs/plan-deploiement.md](docs/plan-deploiement.md) : prérequis, ordre de

@@ -23,7 +23,7 @@ docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
 echo "Vérification des empreintes"
 (cd "${SOURCE}" && sha256sum -c SHA256SUMS)
 
-if [ "$#" -gt 0 ]; then
+if [[ "$#" -gt 0 ]]; then
   volumes=("$@")
 else
   mapfile -t volumes < <(cd "${SOURCE}" && ls ./*.tar.gz | xargs -n1 basename | sed 's/\.tar\.gz$//')
@@ -31,7 +31,7 @@ fi
 
 # 2. Refus si un conteneur utilise encore un volume à restaurer
 for volume in "${volumes[@]}"; do
-  if [ -n "$(docker ps -q --filter "volume=${PREFIX}_${volume}")" ]; then
+  if [[ -n "$(docker ps -q --filter "volume=${PREFIX}_${volume}")" ]]; then
     echo "Le volume ${PREFIX}_${volume} est utilisé par un conteneur en cours : arrêter la stack d'abord." >&2
     exit 1
   fi
@@ -40,7 +40,7 @@ done
 # 3. Restauration : contenu du volume remplacé par celui de l'archive
 for volume in "${volumes[@]}"; do
   archive="${volume}.tar.gz"
-  [ -f "${SOURCE}/${archive}" ] || { echo "Archive ${archive} absente" >&2; exit 1; }
+  [[ -f "${SOURCE}/${archive}" ]] || { echo "Archive ${archive} absente" >&2; exit 1; }
   echo "- ${PREFIX}_${volume} <- ${archive}"
   docker volume create "${PREFIX}_${volume}" >/dev/null
   docker run --rm -v "${PREFIX}_${volume}:/target" -v "${DOCKER_SOURCE}:/backup:ro" "${HELPER_IMAGE}" \

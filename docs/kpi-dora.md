@@ -4,6 +4,8 @@ Ce document définit les indicateurs de MicroCRM, leurs cibles, et leur valeur
 mesurée au **14/12/2026**, sur la période du 07/12/2026 (mise en place de la CI) au
 14/12/2026.
 
+> Mesures à jour et évolution depuis le 14/12 : [bilan du 24/12/2026](bilan-amelioration-continue.md).
+
 Les métriques du pipeline et de la qualité sont **calculées, pas estimées**, par
 `misc/metrics/dora-kpi.js` à partir des API publiques de GitHub Actions et de
 SonarQube Cloud :
